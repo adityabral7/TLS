@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tertiary Lymphoid Structure (TLS) Neogenesis Simulator</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #030712;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        canvas {
+            image-rendering: -webkit-optimize-contrast;
+            image-rendering: crisp-edges;
+        }
+    </style>
+</head>
+<body class="text-slate-100 min-h-screen flex flex-col overflow-x-hidden select-none">
+
+    <header class="border-b border-slate-800 bg-slate-950/80 backdrop-blur-md px-6 py-4 flex justify-between items-center z-10 sticky top-0">
+        <div class="flex items-center gap-3">
+            <div class="h-3 w-3 rounded-full bg-emerald-500 animate-pulse"></div>
+            <div>
+                <h1 class="text-lg font-bold tracking-tight uppercase bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent">
+                    TLS Neogenesis Simulator v3.8
+                </h1>
+                <p class="text-xs text-slate-400 font-medium">Spatial Biology & Ectopic Lymphoid Architecture Mapping</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-6 mono text-xs text-slate-400">
+            <div>CELLS: <span id="ui-cell-count" class="text-emerald-400 font-bold">0</span></div>
+            <div>HEV INDUCTION: <span id="ui-hev-status" class="text-cyan-400 font-bold">0%</span></div>
+            <div>PLASMA CLONES: <span id="ui-plasma-count" class="text-amber-400 font-bold">0</span></div>
+        </div>
+    </header>
+
+    <div class="flex flex-1 relative overflow-hidden">
+        
+        <aside class="w-80 border-r border-slate-850 bg-slate-950 p-5 flex flex-col gap-6 overflow-y-auto max-h-[calc(100vh-65px)]">
+            
+            <div>
+                <h2 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-3 flex items-center justify-between">
+                    <span>Chemokine Vectors</span>
+                    <span class="text-[10px] bg-emerald-950 text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-800/50">Active</span>
+                </h2>
+                <div class="space-y-4 bg-slate-900/50 p-3.5 rounded-lg border border-slate-800">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300">CXCL13 Expression (B-Zone)</span>
+                            <span id="val-cxcl13" class="mono text-emerald-400">0.5</span>
+                        </div>
+                        <input type="range" id="input-cxcl13" min="0.1" max="1.5" step="0.05" value="0.6" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300">CCL19/CCL21 (T-Zone)</span>
+                            <span id="val-ccl19" class="mono text-cyan-400">0.5</span>
+                        </div>
+                        <input type="range" id="input-ccl19" min="0.1" max="1.5" step="0.05" value="0.7" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-500">
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h2 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-3">Vascular Remodeling</h2>
+                <div class="space-y-4 bg-slate-900/50 p-3.5 rounded-lg border border-slate-800">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-300">Lymphotoxin α1β2 Level</span>
+                            <span id="val-lt" class="mono text-fuchsia-400">0.4</span>
+                        </div>
+                        <input type="range" id="input-lt" min="0.0" max="1.0" step="0.05" value="0.5" class="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-fuchsia-500">
+                    </div>
+                    <div class="flex items-center justify-between text-xs pt-1">
+                        <span class="text-slate-400">Extravasation Rate</span>
+                        <span id="val-extravasation" class="mono text-slate-200">Medium</span>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <h2 class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-3">Germinal Center Kinetics</h2>
+                <div class="space-y-3 bg-slate-900/50 p-3.5 rounded-lg border border-slate-800">
+                    <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+                        <span>Enable Stromal Segregation</span>
+                        <input type="checkbox" id="input-segregation" checked class="w-4 h-4 rounded bg-slate-800 border-slate-700 text-emerald-500 focus:ring-0 accent-emerald-500">
+                    </label>
+                    <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+                        <span>Antigen-Driven Hypermutation</span>
+                        <input type="checkbox" id="input-hypermutation" checked class="w-4 h-4 rounded bg-slate-800 border-slate-700 text-emerald-500 focus:ring-0 accent-emerald-500">
+                    </label>
+                </div>
+            </div>
+
+            <div class="mt-auto">
+                <h2 class="text-xs font-bold uppercase tracking-widest text-slate-500 mb-2">Cellular Legend</h2>
+                <div class="grid grid-cols-2 gap-2 text-[11px] bg-slate-900/30 p-3 rounded-lg border border-slate-850">
+                    <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-glow"></span> Naive B Cell</div>
+                    <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span> Naive T Cell</div>
+                    <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span> Plasma Cell</div>
+                    <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> FDC Node</div>
+                    <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span> TRC Network</div>
+                    <div class="flex items-center gap-2"><span class="w-2.5 h-3.5 rounded bg-red-600/30 border border-red-500"></span> HEV Vessel</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button id="btn-reset" class="py-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg text-xs font-semibold uppercase tracking-wider transition cursor-pointer">Reset Map</button>
+                <button id="btn-pause" class="py-2.5 bg-emerald-600 hover:bg-emerald-500 border border-emerald-500 rounded-lg text-xs font-semibold uppercase tracking-wider text-slate-950 transition cursor-pointer">Pause</button>
+            </div>
+        </aside>
+
+        <main class="flex-1 relative flex flex-col bg-slate-900">
+            
+            <div class="flex-1 relative">
+                <canvas id="tls-viewport" class="absolute inset-0 w-full h-full"></canvas>
+                
+                <div class="absolute inset-0 pointer-events-none p-6 flex flex-col justify-between">
+                    <div class="flex justify-between items-start">
+                        <div class="bg-slate-950/70 border border-slate-800 rounded px-2.5 py-1 text-[10px] mono text-slate-400 backdrop-blur-xs">
+                            VIEW: SPATIAL GRADIENT FIELD VECTORS
+                        </div>
+                        <div class="bg-slate-950/70 border border-slate-800 rounded px-2.5 py-1 text-[10px] mono text-slate-400 backdrop-blur-xs">
+                            MATRIX SIZE: 1200µm x 800µm
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-between items-end">
+                        <div class="space-y-1">
+                            <div class="bg-slate-950/70 border border-slate-850 rounded px-3 py-1.5 text-xs flex items-center gap-3 backdrop-blur-xs">
+                                <span class="text-rose-400 font-bold">FDC Hub:</span>
+                                <span class="text-slate-300">Follicular Dendritic Network (B-cell Anchor)</span>
+                            </div>
+                            <div class="bg-slate-950/70 border border-slate-850 rounded px-3 py-1.5 text-xs flex items-center gap-3 backdrop-blur-xs">
+                                <span class="text-indigo-400 font-bold">TRC Track:</span>
+                                <span class="text-slate-300">Fibroblastic Reticular Conduit (T-cell Scaffold)</span>
+                            </div>
+                        </div>
+                        <div class="bg-slate-950/70 border border-slate-800 rounded p-3 text-right backdrop-blur-xs max-w-xs">
+                            <div class="text-[10px] text-emerald-400 font-bold uppercase tracking-wider mb-1">Neogenesis Metrics</div>
+                            <div class="text-[11px] text-slate-300 leading-relaxed">
+                                High-endothelial venules actively express peripheral node addressin (<span class="text-rose-400">PNAd</span>) optimized via local lymphotoxin induction.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="h-36 border-t border-slate-800 bg-slate-950 p-4 grid grid-cols-3 gap-6">
+                <div class="flex flex-col justify-between">
+                    <span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">B-Zone Consolidation Index</span>
+                    <div class="h-16 flex items-end gap-0.5" id="graph-bzone"></div>
+                    <span class="text-[10px] mono text-emerald-400" id="readout-bzone">0.00% Clustered</span>
+                </div>
+                <div class="flex flex-col justify-between">
+                    <span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">T-Zone Segregation Gradient</span>
+                    <div class="h-16 flex items-end gap-0.5" id="graph-tzone"></div>
+                    <span class="text-[10px] mono text-cyan-400" id="readout-tzone">0.00% Organized</span>
+                </div>
+                <div class="flex flex-col justify-between">
+                    <span class="text-[10px] text-slate-500 uppercase font-bold tracking-wider">Affinity Maturation Rate</span>
+                    <div class="h-16 flex items-end gap-0.5" id="graph-affinity"></div>
+                    <span class="text-[10px] mono text-amber-400" id="readout-affinity">0.00% High-Affinity Clones</span>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('tls-viewport');
+        const ctx = canvas.getContext('2d');
+
+        // State Control variables
+        let isRunning = true;
+        let animationFrameId;
+        let cells = [];
+        let networks = [];
+        let vessels = [];
+        
+        // Simulation Parameters
+        const CONFIG = {
+            cxcl13_mult: 0.6,
+            ccl19_mult: 0.7,
+            lt_level: 0.5,
+            segregation: true,
+            hypermutation: true
+        };
+
+        // UI Hook elements
+        const uiCellCount = document.getElementById('ui-cell-count');
+        const uiHevStatus = document.getElementById('ui-hev-status');
+        const uiPlasmaCount = document.getElementById('ui-plasma-count');
+        
+        // Analytical History Arrays
+        const history = { bZone: [], tZone: [], affinity: [] };
+
+        // Resize Engine
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth * window.devicePixelRatio;
+            canvas.height = canvas.parentElement.clientHeight * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Structural Elements Setup
+        function initSimulation() {
+            cells = [];
+            networks = [];
+            vessels = [];
+            history.bZone = []; history.tZone = []; history.affinity = [];
+
+            const width = canvas.width / window.devicePixelRatio;
+            const height = canvas.height / window.devicePixelRatio;
+
+            // Define Follicular Dendritic Cell Nodes (B-cell centers)
+            networks.push({ x: width * 0.35, y: height * 0.45, type: 'FDC', radius: 140 });
+            networks.push({ x: width * 0.42, y: height * 0.52, type: 'FDC', radius: 100 });
+
+            // Define T-cell Reticular Conduit Anchors
+            networks.push({ x: width * 0.65, y: height * 0.50, type: 'TRC', radius: 160 });
+            networks.push({ x: width * 0.58, y: height * 0.38, type: 'TRC', radius: 120 });
+
+            // Define High Endothelial Venules (Inflow Ports)
+            vessels.push({ x1: width * 0.15, y1: height * 0.1, x2: width * 0.20, y2: height * 0.9, ltFactor: 0 });
+            vessels.push({ x1: width * 0.85, y1: height * 0.1, x2: width * 0.80, y2: height * 0.9, ltFactor: 0 });
+
+            // Base Seeding Cells
+            for (let i = 0; i < 180; i++) {
+                spawnCell();
+            }
+        }
+
+        function spawnCell(forcedType = null) {
+            const width = canvas.width / window.devicePixelRatio;
+            const height = canvas.height / window.devicePixelRatio;
+            
+            // Randomly emerge near a vessel or randomly in extracellular matrix
+            let x = Math.random() * width;
+            let y = Math.random() * height;
+            
+            if (vessels.length > 0 && Math.random() > 0.3) {
+                const v = vessels[Math.floor(Math.random() * vessels.length)];
+                const t = Math.random();
+                x = v.x1 + t * (v.x2 - v.x1) + (Math.random() - 0.5) * 20;
+                y = v.y1 + t * (v.y2 - v.y1) + (Math.random() - 0.5) * 20;
+            }
+
+            const type = forcedType || (Math.random() > 0.45 ? 'B-Cell' : 'T-Cell');
+            cells.push({
+                x: x,
+                y: y,
+                type: type,
+                vx: (Math.random() - 0.5) * 1.5,
+                vy: (Math.random() - 0.5) * 1.5,
+                radius: type === 'Plasma' ? 4 : 3,
+                affinity: type === 'Plasma' ? 0.9 : Math.random() * 0.3,
+                age: 0
+            });
+        }
+
+        // Processing & Vector Computations
+        function updateSimulation() {
+            const width = canvas.width / window.devicePixelRatio;
+            const height = canvas.height / window.devicePixelRatio;
+
+            // Vascular Induction state
+            let totalHEVLevel = 0;
+            vessels.forEach(v => {
+                v.ltFactor = Math.min(1, v.ltFactor + CONFIG.lt_level * 0.002);
+                totalHEVLevel += v.ltFactor;
+            });
+            const avgHEV = (totalHEVLevel / vessels.length) * 100;
+            uiHevStatus.innerText = `${avgHEV.toFixed(1)}%`;
+
+            // Microvessel Influx Kinetics (Infiltration through specialized ports)
+            if (Math.random() < (0.05 + (avgHEV / 400)) && cells.length < 500) {
+                spawnCell();
+            }
+
+            let bInZone = 0, bTotal = 0;
+            let tInZone = 0, tTotal = 0;
+            let highAffinityCount = 0;
+
+            cells.forEach((cell, index) => {
+                cell.age++;
+                
+                // Base Brownian Chemotactic Jitter
+                let fx = (Math.random() - 0.5) * 0.3;
+                let fy = (Math.random() - 0.5) * 0.3;
+
+                // Chemokine Attraction Field Mapping
+                networks.forEach(net => {
+                    const dx = net.x - cell.x;
+                    const dy = net.y - cell.y;
+                    const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+
+                    if (CONFIG.segregation) {
+                        if (cell.type === 'B-Cell' && net.type === 'FDC') {
+                            // CXCL13 attractive vector calculation
+                            const force = (net.radius / dist) * CONFIG.cxcl13_mult * 0.08;
+                            fx += (dx / dist) * force;
+                            fy += (dy / dist) * force;
+                            if (dist < net.radius) bInZone++;
+                        } else if (cell.type === 'T-Cell' && net.type === 'TRC') {
+                            // CCL19/21 attractive vector calculation
+                            const force = (net.radius / dist) * CONFIG.ccl19_mult * 0.08;
+                            fx += (dx / dist) * force;
+                            fy += (dy / dist) * force;
+                            if (dist < net.radius) tInZone++;
+                        }
+                    }
+                });
+
+                if (cell.type === 'B-Cell') bTotal++;
+                if (cell.type === 'T-Cell') tTotal++;
+
+                // Germinal Center Differentiation and Clonal Expansion
+                if (CONFIG.hypermutation && cell.type === 'B-Cell') {
+                    // Evaluate if B-Cell is interacting deep in the FDC zone with neighboring T-Cells
+                    networks.forEach(net => {
+                        if (net.type === 'FDC') {
+                            const dx = net.x - cell.x;
+                            const dy = net.y - cell.y;
+                            const dist = Math.sqrt(dx*dx + dy*dy);
+                            if (dist < net.radius * 0.6 && Math.random() < 0.0008) {
+                                // Dynamic differentiation event into an exquisite Plasma output clone
+                                cell.type = 'Plasma';
+                                cell.radius = 4.5;
+                                cell.affinity = Math.min(1.0, 0.5 + Math.random() * 0.5);
+                            }
+                        }
+                    });
+                }
+
+                if (cell.affinity > 0.75) highAffinityCount++;
+
+                // Vector Integration & Kinematic Updates
+                cell.vx = (cell.vx + fx) * 0.88;
+                cell.vy = (cell.vy + fy) * 0.88;
+                cell.x += cell.vx;
+                cell.y += cell.vy;
+
+                // Bound Box Collision Dampening
+                if (cell.x < 0 || cell.x > width) cell.vx *= -1;
+                if (cell.y < 0 || cell.y > height) cell.vy *= -1;
+            });
+
+            // Tracking Analytics Arrays
+            if (animationFrameId % 10 === 0) {
+                history.bZone.push(bTotal ? (bInZone / bTotal) * 100 : 0);
+                history.tZone.push(tTotal ? (tInZone / tTotal) * 100 : 0);
+                history.affinity.push(highAffinityCount);
+
+                if (history.bZone.length > 50) {
+                    history.bZone.shift(); history.tZone.shift(); history.affinity.shift();
+                }
+                renderAnalyticGraphs();
+            }
+
+            uiCellCount.innerText = cells.length;
+            uiPlasmaCount.innerText = cells.filter(c => c.type === 'Plasma').length;
+        }
+
+        // Render Canvas Layout Engine
+        function draw() {
+            ctx.fillStyle = '#030712';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            const width = canvas.width / window.devicePixelRatio;
+            const height = canvas.height / window.devicePixelRatio;
+
+            // 1. Draw Stromal Morphologies & Vector Gradients
+            networks.forEach(net => {
+                const grad = ctx.createRadialGradient(net.x, net.y, 5, net.x, net.y, net.radius);
+                if (net.type === 'FDC') {
+                    grad.addColorStop(0, 'rgba(244, 63, 94, 0.15)');
+                    grad.addColorStop(1, 'rgba(244, 63, 94, 0.0)');
+                } else {
+                    grad.addColorStop(0, 'rgba(99, 102, 241, 0.12)');
+                    grad.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
+                }
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(net.x, net.y, net.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Center structural nodes
+                ctx.strokeStyle = net.type === 'FDC' ? 'rgba(244, 63, 94, 0.4)' : 'rgba(99, 102, 241, 0.4)';
+                ctx.lineWidth = 1;
+                ctx.setLineDash([2, 4]);
+                ctx.beginPath();
+                ctx.arc(net.x, net.y, net.radius * 0.4, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            });
+
+            // 2. High-Endothelial Venules Layer
+            vessels.forEach(v => {
+                ctx.strokeStyle = `rgba(220, 38, 38, ${0.15 + v.ltFactor * 0.45})`;
+                ctx.lineWidth = 12 + v.ltFactor * 6;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(v.x1, v.y1);
+                ctx.lineTo(v.x2, v.y2);
+                ctx.stroke();
+
+                // Lumen interior lining
+                ctx.strokeStyle = `rgba(254, 226, 226, ${0.3 + v.ltFactor * 0.5})`;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(v.x1, v.y1);
+                ctx.lineTo(v.x2, v.y2);
+                ctx.stroke();
+            });
+
+            // 3. Cellular Agents Core Processing Layer
+            cells.forEach(cell => {
+                ctx.beginPath();
+                ctx.arc(cell.x, cell.y, cell.radius, 0, Math.PI * 2);
+                
+                if (cell.type === 'B-Cell') {
+                    ctx.fillStyle = 'rgba(52, 211, 153, 0.85)';
+                } else if (cell.type === 'T-Cell') {
+                    ctx.fillStyle = 'rgba(34, 211, 238, 0.85)';
+                } else if (cell.type === 'Plasma') {
+                    ctx.fillStyle = 'rgba(251, 191, 36, 1)';
+                    // Glow ring for highly interactive plasma secretor cells
+                    ctx.strokeStyle = 'rgba(251, 191, 36, 0.4)';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+                ctx.fill();
+            });
+        }
+
+        // Analytical Graph UI Builder
+        function renderAnalyticGraphs() {
+            const renderBarGraph = (elemId, data, maxVal, colorClass) => {
+                const container = document.getElementById(elemId);
+                container.innerHTML = '';
+                if (!data.length) return;
+                data.forEach(val => {
+                    const bar = document.createElement('div');
+                    bar.className = `w-full ${colorClass} rounded-t-xs transition-all`;
+                    const pct = (val / maxVal) * 100;
+                    bar.style.height = `${Math.max(4, Math.min(100, pct))}%`;
+                    container.appendChild(bar);
+                });
+            };
+
+            const lastB = history.bZone[history.bZone.length - 1] || 0;
+            const lastT = history.tZone[history.tZone.length - 1] || 0;
+            const lastA = history.affinity[history.affinity.length - 1] || 0;
+
+            document.getElementById('readout-bzone').innerText = `${lastB.toFixed(1)}% Consolidation`;
+            document.getElementById('readout-tzone').innerText = `${lastT.toFixed(1)}% Segregated`;
+            document.getElementById('readout-affinity').innerText = `${lastA} Hypermutated Clones`;
+
+            renderBarGraph('graph-bzone', history.bZone, 100, 'bg-emerald-500/60');
+            renderBarGraph('graph-tzone', history.tZone, 100, 'bg-cyan-500/60');
+            renderBarGraph('graph-affinity', history.affinity, Math.max(20, ...history.affinity), 'bg-amber-500/60');
+        }
+
+        // Loop Runner
+        function simulationLoop() {
+            if (isRunning) {
+                updateSimulation();
+                draw();
+            }
+            animationFrameId = requestAnimationFrame(simulationLoop);
+        }
+
+        // UI Event Integrations
+        document.getElementById('input-cxcl13').addEventListener('input', (e) => {
+            CONFIG.cxcl13_mult = parseFloat(e.target.value);
+            document.getElementById('val-cxcl13').innerText = CONFIG.cxcl13_mult;
+        });
+        document.getElementById('input-ccl19').addEventListener('input', (e) => {
+            CONFIG.ccl19_mult = parseFloat(e.target.value);
+            document.getElementById('val-ccl19').innerText = CONFIG.ccl19_mult;
+        });
+        document.getElementById('input-lt').addEventListener('input', (e) => {
+            CONFIG.lt_level = parseFloat(e.target.value);
+            document.getElementById('val-lt').innerText = CONFIG.lt_level;
+        });
+        document.getElementById('input-segregation').addEventListener('change', (e) => {
+            CONFIG.segregation = e.target.checked;
+        });
+        document.getElementById('input-hypermutation').addEventListener('change', (e) => {
+            CONFIG.hypermutation = e.target.checked;
+        });
+
+        const pauseBtn = document.getElementById('btn-pause');
+        pauseBtn.addEventListener('click', () => {
+            isRunning = !isRunning;
+            pauseBtn.innerText = isRunning ? 'Pause' : 'Resume';
+            pauseBtn.className = isRunning 
+                ? "py-2.5 bg-emerald-600 hover:bg-emerald-500 border border-emerald-500 rounded-lg text-xs font-semibold uppercase tracking-wider text-slate-950 transition cursor-pointer"
+                : "py-2.5 bg-amber-600 hover:bg-amber-500 border border-amber-500 rounded-lg text-xs font-semibold uppercase tracking-wider text-slate-950 transition cursor-pointer";
+        });
+
+        document.getElementById('btn-reset').addEventListener('click', initSimulation);
+
+        // Boot Simulation
+        initSimulation();
+        simulationLoop();
+    </script>
+</body>
+</html>
